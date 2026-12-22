@@ -1,0 +1,8 @@
+{
+  "name": "Rincón Alba",
+  "description": "Espacio seguro de bienestar emocional con 3 compañeras originales (Hana deredere, Kira tsundere y Mina dandere), temas dinámicos por personaje, barra de vínculo con regalos desbloqueables, chat interactivo con IA, diario de emociones, frasco de preocupaciones, respiración y widget.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

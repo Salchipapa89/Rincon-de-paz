@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">Rincón Alba</string>
+    <string name="widget_name">Rincón Alba</string>
+    <string name="widget_description">Recibe mensajes cálidos de tu compañera (Hana, Kira o Mina) y registra tu ánimo desde la pantalla de inicio.</string>
+    <string name="widget_default_greeting">¡Buenos días, solecito!</string>
+    <string name="widget_default_message">No tienes que hacerlo todo hoy. Un pasito chiquito ya cuenta muchísimo.</string>
+    <string name="widget_btn_happy">Feliz</string>
+    <string name="widget_btn_calm">Calma</string>
+    <string name="widget_btn_support">Apoyo</string>
+    <string name="widget_open_chat">Abrir chat</string>
+
+    <string name="notif_channel_name">Mensajes de Rincón Alba</string>
+    <string name="notif_channel_desc">Frases motivacionales y recordatorios suaves de bienestar.</string>
+
+    <string name="nav_home">Inicio</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_journal">Diario</string>
+    <string name="nav_relax">Calma</string>
+    <string name="nav_goals">Metas</string>
+
+    <string name="auth_title">Tu rincón de bienestar</string>
+    <string name="auth_subtitle">Elige entre tres compañeras originales con su propio tema y personalidad, cuida tus emociones, respira en calma y fortalece tu vínculo cada día.</string>
+    <string name="auth_google_button">Continuar con Google</string>
+    <string name="auth_privacy_note">Tus notas, chats, vínculo y metas se guardan en privado en tu cuenta.</string>
+
+    <string name="action_send">Enviar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_refresh">Nueva nota</string>
+    <string name="action_sign_out">Cerrar sesión</string>
+
+    <string name="support_dialog_title">Recursos de apoyo real</string>
+    <string name="support_dialog_body">Rincón Alba y sus compañeras virtuales son herramientas de apoyo cotidiano y bienestar, pero no sustituyen atención psicológica o médica profesional.\n\nSi estás pasando por una crisis intensa, hablar con un profesional o una persona de confianza puede ayudarte mucho:\n\n• México: Línea de la Vida 800 911 2000\n• España: Línea 024\n• EE. UU. / Puerto Rico: 988 (opción en español)\n• Argentina: 135 (CABA) / 0800 345 1435\n• Colombia: 106\n• Chile: *4141\n• Emergencias locales: 911 / 112</string>
+
+    <string name="error_empty_response">No se recibió respuesta en este momento. Intenta de nuevo.</string>
+    <string name="error_timeout">La respuesta tardó más de lo esperado. Por favor intenta otra vez.</string>
+</resources>

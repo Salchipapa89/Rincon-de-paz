@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Preferencias, compañera seleccionada y estado del widget del usuario autenticado.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID del propietario." },
+        "displayName": { "type": "string", "description": "Nombre o apodo con el que saludan las compañeras." },
+        "dailyMessagesEnabled": { "type": "boolean", "description": "Si las notificaciones diarias están activas." },
+        "motivationFrequencyHours": { "type": "integer", "description": "Intervalo en horas para mensajes motivacionales (1 a 24)." },
+        "selectedCompanionId": { "type": "string", "enum": ["hana", "kira", "mina"], "description": "Compañera activa que define tema y personalidad." },
+        "lastWidgetMood": { "type": "string", "description": "Último estado de ánimo elegido desde el widget." },
+        "lastDailyMessage": { "type": "string", "description": "Último mensaje motivacional guardado." },
+        "giftInventory": { "type": "object", "description": "Inventario de detalles ganados (tea, flower, cookie, bookmark)." },
+        "chatGiftProgress": { "type": "integer", "description": "Mensajes enviados hacia la próxima Nota linda (0 a 3)." },
+        "lastCheckInGiftDate": { "type": "string", "description": "Fecha (yyyy-MM-dd) del último regalo ganado por check-in." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Fecha de creación (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Última actualización (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "dailyMessagesEnabled", "motivationFrequencyHours", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Mensaje de la conversación interactiva con la compañera seleccionada.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID del propietario." },
+        "sender": { "type": "string", "enum": ["user", "companion", "sayori"], "description": "Autor del mensaje." },
+        "companionId": { "type": "string", "enum": ["hana", "kira", "mina"], "description": "Compañera asociada a la conversación." },
+        "text": { "type": "string", "description": "Contenido del mensaje." },
+        "moodTag": { "type": "string", "description": "Etiqueta emocional opcional." },
+        "reaction": { "type": "string", "description": "Reacción opcional del usuario al mensaje." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Fecha de envío (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "sender", "text", "createdAt"]
+    },
+    "CompanionBond": {
+      "title": "CompanionBond",
+      "description": "Progreso de afecto/vínculo, nivel, regalos reclamados y recuerdos favoritos por personaje.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID del propietario." },
+        "companionId": { "type": "string", "enum": ["hana", "kira", "mina"], "description": "Identificador de la compañera." },
+        "xp": { "type": "integer", "description": "Puntos de vínculo acumulados." },
+        "level": { "type": "integer", "description": "Nivel de vínculo (1 a 5)." },
+        "interactions": { "type": "integer", "description": "Número total de interacciones." },
+        "claimedGifts": { "type": "array", "items": { "type": "string" }, "description": "IDs de regalos reclamados." },
+        "unlockedLetter": { "type": "string", "description": "Carta o poema especial generado con IA." },
+        "favoriteMemories": { "type": "array", "items": { "type": "string" }, "description": "Frases favoritas guardadas del chat." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Fecha de creación (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Última actualización (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "companionId", "xp", "level", "interactions", "createdAt", "updatedAt"]
+    },
+    "MoodEntry": {
+      "title": "MoodEntry",
+      "description": "Entrada del diario de emociones.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID del propietario." },
+        "mood": { "type": "string", "enum": ["RADIANTE", "FELIZ", "TRANQUILO", "CANSADO", "ANSIOSO", "TRISTE"], "description": "Emoción principal." },
+        "intensity": { "type": "integer", "description": "Intensidad de 1 a 5." },
+        "note": { "type": "string", "description": "Reflexión libre del usuario." },
+        "gratitude": { "type": "string", "description": "Algo pequeño que agradecer hoy." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Etiquetas opcionales de contexto." },
+        "companionNote": { "type": "string", "description": "Respuesta cálida opcional generada por la compañera." },
+        "companionId": { "type": "string", "enum": ["hana", "kira", "mina"], "description": "Compañera que escribió la nota." },
+        "sayoriNote": { "type": "string", "description": "Campo heredado de compatibilidad." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Fecha de creación (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Última edición (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "mood", "intensity", "note", "createdAt", "updatedAt"]
+    },
+    "WorryNote": {
+      "title": "WorryNote",
+      "description": "Nota del frasco de preocupaciones soltada o transformada con perspectiva amable.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID del propietario." },
+        "text": { "type": "string", "description": "Preocupación escrita por el usuario." },
+        "status": { "type": "string", "enum": ["SOLTADA", "TRANSFORMADA"], "description": "Acción realizada." },
+        "reframeNote": { "type": "string", "description": "Perspectiva amable generada por IA." },
+        "companionId": { "type": "string", "enum": ["hana", "kira", "mina"], "description": "Compañera que acompañó el ejercicio." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Fecha de creación (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Última actualización (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "text", "status", "createdAt", "updatedAt"]
+    },
+    "WellnessProject": {
+      "title": "WellnessProject",
+      "description": "Proyecto o meta personal con seguimiento de pasos y progreso.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID del propietario." },
+        "title": { "type": "string", "description": "Título del proyecto." },
+        "description": { "type": "string", "description": "Descripción o motivación del proyecto." },
+        "category": { "type": "string", "enum": ["ESTUDIO", "CREATIVO", "BIENESTAR", "TRABAJO", "PERSONAL"], "description": "Categoría." },
+        "progress": { "type": "integer", "description": "Porcentaje de progreso de 0 a 100." },
+        "completedSteps": { "type": "integer", "description": "Pasos completados." },
+        "totalSteps": { "type": "integer", "description": "Total de pasos." },
+        "status": { "type": "string", "enum": ["ACTIVO", "PAUSADO", "COMPLETADO"], "description": "Estado del proyecto." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Fecha de creación (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Última actualización (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "title", "category", "progress", "completedSteps", "totalSteps", "status", "createdAt", "updatedAt"]
+    },
+    "ReminderItem": {
+      "title": "ReminderItem",
+      "description": "Recordatorio personalizado y notificación de bienestar.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID del propietario." },
+        "title": { "type": "string", "description": "Título del recordatorio." },
+        "message": { "type": "string", "description": "Mensaje reconfortante de notificación." },
+        "reminderType": { "type": "string", "enum": ["MOTIVACION", "AGUA", "PAUSA", "DIARIO", "PROYECTO", "PERSONALIZADO"], "description": "Tipo de recordatorio." },
+        "hour": { "type": "integer", "description": "Hora del día (0 a 23)." },
+        "minute": { "type": "integer", "description": "Minuto (0 a 59)." },
+        "enabled": { "type": "boolean", "description": "Si el recordatorio está activo." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Fecha de creación (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Última actualización (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "title", "message", "reminderType", "hour", "minute", "enabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{profileId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Preferencias, compañera seleccionada y último mensaje motivacional de cada usuario."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Historial privado de conversación por compañera."
+    },
+    "/users/{userId}/companionBonds/{companionId}": {
+      "schema": { "$ref": "#/entities/CompanionBond" },
+      "description": "Barra de vínculo, nivel, regalos y recuerdos favoritos por compañera."
+    },
+    "/users/{userId}/moodEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/MoodEntry" },
+      "description": "Entradas privadas del diario de emociones."
+    },
+    "/users/{userId}/worryNotes/{worryId}": {
+      "schema": { "$ref": "#/entities/WorryNote" },
+      "description": "Notas privadas del frasco de preocupaciones."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/WellnessProject" },
+      "description": "Proyectos personales y su progreso."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderItem" },
+      "description": "Recordatorios y notificaciones personalizadas."
+    }
+  }
+}

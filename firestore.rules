@@ -1,0 +1,266 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared hardened helpers ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCompanionId(cid) {
+      return cid is string && cid in ['hana', 'kira', 'mina'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestampBound(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidGiftCount(data, key) {
+      return !(key in data) || (data[key] is int && data[key] >= 0 && data[key] <= 99);
+    }
+
+    function isValidGiftInventory(inv) {
+      return inv is map &&
+        inv.keys().hasOnly(['tea', 'flower', 'cookie', 'bookmark']) &&
+        isValidGiftCount(inv, 'tea') &&
+        isValidGiftCount(inv, 'flower') &&
+        isValidGiftCount(inv, 'cookie') &&
+        isValidGiftCount(inv, 'bookmark');
+    }
+
+    // ---- Entity Validators ----
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.dailyMessagesEnabled is bool &&
+        data.motivationFrequencyHours is int && data.motivationFrequencyHours >= 1 && data.motivationFrequencyHours <= 24 &&
+        (!('selectedCompanionId' in data) || isValidCompanionId(data.selectedCompanionId)) &&
+        (!('lastWidgetMood' in data) || (data.lastWidgetMood is string && data.lastWidgetMood.size() <= 30)) &&
+        (!('lastDailyMessage' in data) || (data.lastDailyMessage is string && data.lastDailyMessage.size() <= 400)) &&
+        (!('giftInventory' in data) || isValidGiftInventory(data.giftInventory)) &&
+        (!('chatGiftProgress' in data) || (data.chatGiftProgress is int && data.chatGiftProgress >= 0 && data.chatGiftProgress <= 3)) &&
+        (!('lastCheckInGiftDate' in data) || (data.lastCheckInGiftDate is string && data.lastCheckInGiftDate.size() <= 16)) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.sender is string && data.sender in ['user', 'companion', 'sayori'] &&
+        (!('companionId' in data) || isValidCompanionId(data.companionId)) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+        (!('moodTag' in data) || (data.moodTag is string && data.moodTag.size() <= 40)) &&
+        (!('reaction' in data) || (data.reaction is string && data.reaction.size() <= 16)) &&
+        isValidTimestampBound(data.createdAt);
+    }
+
+    function isValidCompanionBond(data, userId, companionId) {
+      return data.userId is string && data.userId == userId &&
+        data.companionId is string && data.companionId == companionId &&
+        isValidCompanionId(data.companionId) &&
+        data.xp is int && data.xp >= 0 && data.xp <= 100000 &&
+        data.level is int && data.level >= 1 && data.level <= 5 &&
+        data.interactions is int && data.interactions >= 0 && data.interactions <= 100000 &&
+        (!('claimedGifts' in data) || (data.claimedGifts is list && data.claimedGifts.size() <= 10 && (data.claimedGifts.size() == 0 || data.claimedGifts[0] is string))) &&
+        (!('unlockedLetter' in data) || (data.unlockedLetter is string && data.unlockedLetter.size() <= 1200)) &&
+        (!('favoriteMemories' in data) || (data.favoriteMemories is list && data.favoriteMemories.size() <= 12 && (data.favoriteMemories.size() == 0 || data.favoriteMemories[0] is string))) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidMoodEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.mood is string && data.mood in ['RADIANTE', 'FELIZ', 'TRANQUILO', 'CANSADO', 'ANSIOSO', 'TRISTE'] &&
+        data.intensity is int && data.intensity >= 1 && data.intensity <= 5 &&
+        data.note is string && data.note.size() <= 2000 &&
+        (!('gratitude' in data) || (data.gratitude is string && data.gratitude.size() <= 500)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 8 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+        (!('companionNote' in data) || (data.companionNote is string && data.companionNote.size() <= 1000)) &&
+        (!('companionId' in data) || isValidCompanionId(data.companionId)) &&
+        (!('sayoriNote' in data) || (data.sayoriNote is string && data.sayoriNote.size() <= 1000)) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidWorryNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 600 &&
+        data.status is string && data.status in ['SOLTADA', 'TRANSFORMADA'] &&
+        (!('reframeNote' in data) || (data.reframeNote is string && data.reframeNote.size() <= 1000)) &&
+        (!('companionId' in data) || isValidCompanionId(data.companionId)) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 600)) &&
+        data.category is string && data.category in ['ESTUDIO', 'CREATIVO', 'BIENESTAR', 'TRABAJO', 'PERSONAL'] &&
+        data.progress is int && data.progress >= 0 && data.progress <= 100 &&
+        data.completedSteps is int && data.completedSteps >= 0 && data.completedSteps <= 999 &&
+        data.totalSteps is int && data.totalSteps >= 1 && data.totalSteps <= 999 &&
+        data.completedSteps <= data.totalSteps &&
+        data.status is string && data.status in ['ACTIVO', 'PAUSADO', 'COMPLETADO'] &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 300 &&
+        data.reminderType is string && data.reminderType in ['MOTIVACION', 'AGUA', 'PAUSA', 'DIARIO', 'PROYECTO', 'PERSONALIZADO'] &&
+        data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+        data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+        data.enabled is bool &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    // ---- User-isolated subcollections ----
+    match /users/{userId} {
+      match /profile/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(profileId) &&
+          incoming().keys().hasAll(['userId', 'displayName', 'dailyMessagesEnabled', 'motivationFrequencyHours', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'displayName', 'dailyMessagesEnabled', 'motivationFrequencyHours', 'selectedCompanionId', 'lastWidgetMood', 'lastDailyMessage', 'giftInventory', 'chatGiftProgress', 'lastCheckInGiftDate', 'createdAt', 'updatedAt']) &&
+          isValidUserProfile(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(profileId) &&
+          isValidUserProfile(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'dailyMessagesEnabled', 'motivationFrequencyHours', 'selectedCompanionId', 'lastWidgetMood', 'lastDailyMessage', 'giftInventory', 'chatGiftProgress', 'lastCheckInGiftDate', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'sender', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'sender', 'companionId', 'text', 'moodTag', 'reaction', 'createdAt']) &&
+          isValidChatMessage(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().sender == existing().sender &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'moodTag', 'reaction']);
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /companionBonds/{companionId} {
+        allow get: if isOwner(userId) && isValidCompanionId(companionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidCompanionId(companionId) &&
+          incoming().keys().hasAll(['userId', 'companionId', 'xp', 'level', 'interactions', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'companionId', 'xp', 'level', 'interactions', 'claimedGifts', 'unlockedLetter', 'favoriteMemories', 'createdAt', 'updatedAt']) &&
+          isValidCompanionBond(incoming(), userId, companionId);
+        allow update: if isOwner(userId) &&
+          isValidCompanionId(companionId) &&
+          isValidCompanionBond(incoming(), userId, companionId) &&
+          incoming().userId == existing().userId &&
+          incoming().companionId == existing().companionId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'level', 'interactions', 'claimedGifts', 'unlockedLetter', 'favoriteMemories', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidCompanionId(companionId);
+      }
+
+      match /moodEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(entryId) &&
+          incoming().keys().hasAll(['userId', 'mood', 'intensity', 'note', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'mood', 'intensity', 'note', 'gratitude', 'tags', 'companionNote', 'companionId', 'sayoriNote', 'createdAt', 'updatedAt']) &&
+          isValidMoodEntry(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(entryId) &&
+          isValidMoodEntry(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['mood', 'intensity', 'note', 'gratitude', 'tags', 'companionNote', 'companionId', 'sayoriNote', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /worryNotes/{worryId} {
+        allow get: if isOwner(userId) && isValidId(worryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(worryId) &&
+          incoming().keys().hasAll(['userId', 'text', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'text', 'status', 'reframeNote', 'companionId', 'createdAt', 'updatedAt']) &&
+          isValidWorryNote(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(worryId) &&
+          isValidWorryNote(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'status', 'reframeNote', 'companionId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(worryId);
+      }
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(projectId) &&
+          incoming().keys().hasAll(['userId', 'title', 'category', 'progress', 'completedSteps', 'totalSteps', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'description', 'category', 'progress', 'completedSteps', 'totalSteps', 'status', 'createdAt', 'updatedAt']) &&
+          isValidProject(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidProject(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'progress', 'completedSteps', 'totalSteps', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(reminderId) &&
+          incoming().keys().hasAll(['userId', 'title', 'message', 'reminderType', 'hour', 'minute', 'enabled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'message', 'reminderType', 'hour', 'minute', 'enabled', 'createdAt', 'updatedAt']) &&
+          isValidReminder(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(reminderId) &&
+          isValidReminder(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'reminderType', 'hour', 'minute', 'enabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+    }
+  }
+}
